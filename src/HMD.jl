@@ -16,6 +16,7 @@ module HMD
 using CSV: CSV
 using DataFrames: DataFrame, select, unstack
 using HTTP: HTTP
+using PrecompileTools: @compile_workload, @setup_workload
 
 include("errors.jl")
 include("codes.jl")
@@ -24,6 +25,7 @@ include("urls.jl")
 include("session.jl")
 include("read.jl")
 include("transform.jl")
+include("precompile.jl")
 
 export HMDSession, hmd_login, read_HMD, read_JMD
 export get_countries, get_tables, get_groups
