@@ -85,6 +85,12 @@ julia> tokyo = read_JMD("Tokyo", "Life expectancy at birth", "1x1")
 Prefectures can be given by name, code or number (`"Tokyo"`, `"13"` or `13`),
 and All Japan is `"All Japan"` or `0`.
 
+## Caching
+
+Downloads are cached locally, so reading a table again, even in a later
+session, needs neither a connection nor a sign-in. Pass `refresh=true` to
+download a table again, or call `clear_hmd_cache()` to empty the cache.
+
 ## Working with the data
 
 Long-form tables can be reshaped into age-by-year matrices:

@@ -23,9 +23,14 @@ function precompile_requests(data::String)
   end
   try
     base_url = string("http://127.0.0.1:", HTTP.port(server))
-    session = hmd_login("user@example.com", "password"; base_url)
-    process_raw_txt(fetch_text(hmd_url("AUS", "Mx", "1x1"; base_url); cookiejar=session.cookiejar))
-    process_raw_txt(fetch_text(string(base_url, "/JMD/13/STATS/Mx_1x1.txt")))
+    mktempdir() do dir
+      withenv("HMD_CACHE_DIR" => dir) do
+        session = hmd_login("user@example.com", "password"; base_url)
+        read_HMD(session, "AUS", "Mx", "1x1")  # downloaded and cached
+        read_HMD(session, "AUS", "Mx", "1x1")  # read from the cache
+        process_raw_txt(fetch_text(string(base_url, "/JMD/13/STATS/Mx_1x1.txt")))
+      end
+    end
   catch
     # a failed warm-up only costs compile time later
   finally

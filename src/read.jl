@@ -1,8 +1,20 @@
 # License: MIT
 # Reading HMD and JMD tables from the web or from local files
 
+# Keywords shared by every reader that downloads
+const DOWNLOAD_KEYWORDS = """
+- `missingvalue`: the value for entries the database marks as not available
+  (`.`); by default they are `missing`. Pass `0.0` for the behaviour of
+  HMD.jl 0.3, or `NaN` to keep the columns of type `Float64`
+- `cache`: keep a copy of each downloaded file and reuse it on later calls,
+  in this and future sessions (default `true`); see [`hmd_cache_dir`](@ref)
+- `refresh`: download the file again even if a cached copy exists, and
+  replace that copy (default `false`)
 """
-    read_HMD(session::HMDSession, country, tbl, grp; save=false, verbose=false)::DataFrame
+
+"""
+    read_HMD(session::HMDSession, country, tbl, grp; save=false, verbose=false,
+             missingvalue=missing, cache=true, refresh=false)::DataFrame
 
 Download an HMD table using a signed-in `session` from [`hmd_login`](@ref).
 This is the method to use when downloading several tables, because it signs
@@ -20,10 +32,7 @@ Keywords:
 - `save`: also write the table to `<country>_<table>_<group>.csv` (using the
   codes) in the current directory
 - `verbose`: print progress messages
-- `missingvalue`: the value for entries the HMD marks as not available
-  (`.`); by default they are `missing`. Pass `0.0` for the behaviour of
-  HMD.jl 0.3, or `NaN` to keep the columns of type `Float64`
-
+$DOWNLOAD_KEYWORDS
 Throws an `ArgumentError` for an invalid country, table or group, an
 [`HMDAuthError`](@ref) if the session is no longer signed in, and an
 [`HMDRequestError`](@ref) if the file cannot be downloaded.
@@ -36,35 +45,33 @@ e0 = read_HMD(session, "Australia", "Life expectancy at birth", "1x1")
 ```
 """
 function read_HMD(session::HMDSession, country::AbstractString, tbl::AbstractString, grp::AbstractString;
-                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing,
+                  cache::Bool=true, refresh::Bool=false)::DataFrame
   url = hmd_url(country, tbl, grp; base_url=session.base_url)
-  verbose && println("Downloading ", url)
-  df = process_raw_txt(fetch_text(url; cookiejar=session.cookiejar); missingvalue)
-  if save
-    save_csv(df, string(resolve_country(country), "_", resolve_table(tbl), "_", grp, ".csv"); verbose)
-  end
-  return df
+  return read_hmd_url(() -> session, url, country, tbl, grp; save, verbose, missingvalue, cache, refresh)
 end
 
 """
-    read_HMD(country, tbl, grp; save=false, verbose=false)::DataFrame
+    read_HMD(country, tbl, grp; kwargs...)::DataFrame
 
-Sign in with the credentials in the `HMD_USERNAME` and `HMD_PASSWORD`
-environment variables and download one table. This signs in on every call; to
-download several tables, call [`hmd_login`](@ref) once and pass the session to
-`read_HMD(session, country, tbl, grp)`.
+Download one table, signing in with the credentials in the `HMD_USERNAME` and
+`HMD_PASSWORD` environment variables if the table is not already cached. The
+keywords are those of `read_HMD(session, country, tbl, grp)`. To download
+several tables, call [`hmd_login`](@ref) once and pass the session instead.
 """
 function read_HMD(country::AbstractString, tbl::AbstractString, grp::AbstractString;
-                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
-  hmd_url(country, tbl, grp)  # validate the inputs before signing in
-  return read_HMD(hmd_login(; verbose), country, tbl, grp; save, verbose, missingvalue)
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing,
+                  cache::Bool=true, refresh::Bool=false)::DataFrame
+  url = hmd_url(country, tbl, grp)  # validates the inputs before any sign-in
+  return read_hmd_url(() -> hmd_login(; verbose), url, country, tbl, grp; save, verbose, missingvalue, cache, refresh)
 end
 
 """
-    read_HMD(country, tbl, grp, username, password; save=false, verbose=false)::DataFrame
+    read_HMD(country, tbl, grp, username, password; kwargs...)::DataFrame
 
-Sign in with `username` (the e-mail address you registered with) and
-`password` and download one table.
+Download one table, signing in with `username` (the e-mail address you
+registered with) and `password` if the table is not already cached. The
+keywords are those of `read_HMD(session, country, tbl, grp)`.
 
 Prefer [`hmd_login`](@ref) with the `HMD_USERNAME` and `HMD_PASSWORD`
 environment variables, which keeps the password out of your scripts and REPL
@@ -72,13 +79,32 @@ history. This method is kept for backwards compatibility.
 """
 function read_HMD(country::AbstractString, tbl::AbstractString, grp::AbstractString,
                   username::AbstractString, password::AbstractString;
-                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
-  hmd_url(country, tbl, grp)  # validate the inputs before signing in
-  return read_HMD(hmd_login(username, password; verbose), country, tbl, grp; save, verbose, missingvalue)
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing,
+                  cache::Bool=true, refresh::Bool=false)::DataFrame
+  url = hmd_url(country, tbl, grp)  # validates the inputs before any sign-in
+  login = () -> hmd_login(username, password; verbose)
+  return read_hmd_url(login, url, country, tbl, grp; save, verbose, missingvalue, cache, refresh)
+end
+
+# Read the HMD table at `url` from the cache, or download it with a session
+# from `login()`, which is therefore only called when a download is needed.
+function read_hmd_url(login, url::AbstractString, country::AbstractString, tbl::AbstractString,
+                      grp::AbstractString; save::Bool, verbose::Bool, missingvalue::Union{Missing, Real},
+                      cache::Bool, refresh::Bool)::DataFrame
+  txt = cached_text(url; cache, refresh, verbose) do
+    session = login()
+    verbose && println("Downloading ", url)
+    fetch_text(url; cookiejar=session.cookiejar)
+  end
+  df = process_raw_txt(txt; missingvalue)
+  if save
+    save_csv(df, string(resolve_country(country), "_", resolve_table(tbl), "_", grp, ".csv"); verbose)
+  end
+  return df
 end
 
 """
-    read_HMD(file_name; save=false, verbose=false)::DataFrame
+    read_HMD(file_name; save=false, verbose=false, missingvalue=missing)::DataFrame
 
 Read a `.txt` data file downloaded from the HMD or the JMD and saved locally.
 
@@ -104,7 +130,8 @@ function read_HMD(file_name::AbstractString; save::Bool=false, verbose::Bool=fal
 end
 
 """
-    read_JMD(prefecture, tbl, grp; save=false, verbose=false)::DataFrame
+    read_JMD(prefecture, tbl, grp; save=false, verbose=false,
+             missingvalue=missing, cache=true, refresh=false)::DataFrame
 
 Download a table from the Japanese Mortality Database. The JMD is free to use
 and needs no account; please cite it as its
@@ -122,10 +149,7 @@ Keywords:
 - `save`: also write the table to `JMD_<prefecture>_<table>_<group>.csv`
   (using the codes) in the current directory
 - `verbose`: print progress messages
-- `missingvalue`: the value for entries the JMD marks as not available
-  (`.`); by default they are `missing`. Pass `0.0` for the behaviour of
-  HMD.jl 0.3, or `NaN` to keep the columns of type `Float64`
-
+$DOWNLOAD_KEYWORDS
 Throws an `ArgumentError` for invalid inputs and an [`HMDRequestError`](@ref)
 if the file cannot be downloaded.
 
@@ -136,10 +160,14 @@ japan = read_JMD(0, "Life expectancy at birth", "1x1")
 ```
 """
 function read_JMD(prefecture::Union{AbstractString, Integer}, tbl::AbstractString, grp::AbstractString;
-                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing,
+                  cache::Bool=true, refresh::Bool=false)::DataFrame
   url = jmd_url(prefecture, tbl, grp)
-  verbose && println("Downloading ", url)
-  df = process_raw_txt(fetch_text(url); missingvalue)
+  txt = cached_text(url; cache, refresh, verbose) do
+    verbose && println("Downloading ", url)
+    fetch_text(url)
+  end
+  df = process_raw_txt(txt; missingvalue)
   if save
     save_csv(df, string("JMD_", resolve_prefecture(prefecture), "_", resolve_jmd_table(tbl), "_", grp, ".csv"); verbose)
   end

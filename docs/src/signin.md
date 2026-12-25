@@ -73,7 +73,9 @@ mx = read_HMD("AUS", "Mx", "1x1", "you@example.com", pw) # explicit credentials
 
 The second form is the original HMD.jl interface and is kept for backwards
 compatibility. Both validate the country, table and group before contacting
-the HMD, so a typo fails immediately without a sign-in.
+the HMD, so a typo fails immediately without a sign-in, and both sign in only
+when the table is not already in the local cache (see
+[Caching downloads](@ref)).
 
 ## When something goes wrong
 

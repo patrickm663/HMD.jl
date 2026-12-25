@@ -49,6 +49,13 @@ read_JMD("Hokkaido", "Mx", "1x5c")   # periods 1947-1947, 1948-1952, ...
 read_JMD("Hokkaido", "Mx", "1x5")    # periods 1947-1949, 1950-1954, ...
 ```
 
+## Caching
+
+The JMD's server does not compress its files and can take several seconds to
+send one, so the local cache described in [Caching downloads](@ref) is
+especially useful here: each table is downloaded once and then read from disk.
+Pass `refresh=true` to fetch a table again after a JMD update.
+
 ## Saving and local files
 
 As with the HMD, `save=true` writes the table to a CSV in the current

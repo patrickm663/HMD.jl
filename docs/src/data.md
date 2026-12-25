@@ -21,6 +21,28 @@ A few conventions are applied while parsing:
   (`"1921-1924"`) or the age groups of a `5x1` table (`"1-4"`), are kept as
   `String`s.
 
+## Caching downloads
+
+Every file that [`read_HMD`](@ref) or [`read_JMD`](@ref) downloads is kept in
+a local cache, and later reads of the same table, in this session or a future
+one, use that copy instead of downloading it again. A cached HMD table needs
+no sign-in at all, and a JMD table, whose server can take several seconds per
+file, comes back at once.
+
+The cache holds the files as they were downloaded, so options such as
+`missingvalue` still apply to cached tables. Two keywords control it:
+
+```julia
+read_HMD(session, "AUS", "Mx", "1x1"; refresh=true)  # download again and update the cache
+read_HMD(session, "AUS", "Mx", "1x1"; cache=false)   # neither read nor write the cache
+```
+
+The databases revise their series from time to time, so refresh a table, or
+empty the whole cache with [`clear_hmd_cache`](@ref), when you need the
+latest release. [`hmd_cache_dir`](@ref) gives the cache's location: a Julia
+scratch space that `Pkg.gc()` removes once HMD.jl is uninstalled, or the
+folder named by the `HMD_CACHE_DIR` environment variable.
+
 ## Saving a CSV
 
 Pass `save=true` to write the table to a CSV as well as returning it. The file

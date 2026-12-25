@@ -62,6 +62,7 @@ end
   failed_page = read(pkgdir(HMD, "test", "fixtures", "login_failed.html"), String)
   signed_in = Set{String}()  # server-side session ids
   logins = Ref(0)
+  downloads = Ref(0)
 
   cookie(req, name) = (m = match(Regex("(?:^|;\\s*)$name=([^;]+)"), HTTP.header(req, "Cookie", ""))) === nothing ? nothing : m.captures[1]
 
@@ -82,7 +83,7 @@ end
     elseif startswith(path, "/File/GetDocument/hmd.v6/")
       cookie(req, "auth") ∈ signed_in ||
         return HTTP.Response(302, ["Location" => "/Account/Login?ReturnUrl=$(HTTP.escapeuri(path))"], "")
-      endswith(path, "/AUS/STATS/Mx_1x1.txt") && return HTTP.Response(200, data)
+      endswith(path, "/AUS/STATS/Mx_1x1.txt") && (downloads[] += 1; return HTTP.Response(200, data))
       endswith(path, "/AUS/STATS/Births.txt") && return HTTP.Response(200, "<!DOCTYPE html><html>error</html>")
       return HTTP.Response(404, "")
     end
@@ -90,46 +91,55 @@ end
   end
 
   server = HTTP.serve!(handler, "127.0.0.1", 0)
+  cache = mktempdir()
   try
-    base_url = "http://127.0.0.1:$(HTTP.port(server))"
+    withenv("HMD_CACHE_DIR" => cache) do
+      base_url = "http://127.0.0.1:$(HTTP.port(server))"
 
-    # A wrong password reports the HMD's reason
-    err = try
-      hmd_login(username, "wrong"; base_url)
-    catch e
-      e
+      # A wrong password reports the HMD's reason
+      err = try
+        hmd_login(username, "wrong"; base_url)
+      catch e
+        e
+      end
+      @test err isa HMDAuthError
+      @test occursin("incorrect", err.msg)
+
+      # Sign in once, then reuse the session for several downloads
+      session = hmd_login(username, password; base_url)
+      @test session isa HMDSession
+      df = read_HMD(session, "AUS", "Mx", "1x1")
+      @test names(df) == ["Year", "Age", "Female", "Male", "Total"]
+      @test nrow(df) == nrow(read_HMD(pkgdir(HMD, "test", "data", "Mx_1x1.txt")))
+      @test nrow(read_HMD(session, "Australia", "Death Rates", "1x1")) == nrow(df)
+      @test logins[] == 1
+      @test downloads[] == 1  # the second read came from the cache
+      @test nrow(read_HMD(session, "AUS", "Mx", "1x1"; cache=false)) == nrow(df)
+      @test downloads[] == 2
+
+      # Credentials from the environment
+      withenv("HMD_USERNAME" => username, "HMD_PASSWORD" => password) do
+        @test hmd_login(; base_url) isa HMDSession
+      end
+
+      # Unpublished files and HTML pages are reported, not parsed
+      @test_throws HMDRequestError read_HMD(session, "AUS", "Mx", "5x10")
+      @test_throws HMDRequestError read_HMD(session, "AUS", "Births", "1x1")
+
+      # An expired session is reported as such when a download is needed,
+      # while tables already in the cache can still be read
+      empty!(signed_in)
+      err = try
+        read_HMD(session, "AUS", "Mx", "1x1"; refresh=true)
+      catch e
+        e
+      end
+      @test err isa HMDAuthError
+      @test occursin("hmd_login again", err.msg)
+      @test nrow(read_HMD(session, "AUS", "Mx", "1x1")) == nrow(df)
     end
-    @test err isa HMDAuthError
-    @test occursin("incorrect", err.msg)
-
-    # Sign in once, then reuse the session for several downloads
-    session = hmd_login(username, password; base_url)
-    @test session isa HMDSession
-    df = read_HMD(session, "AUS", "Mx", "1x1")
-    @test names(df) == ["Year", "Age", "Female", "Male", "Total"]
-    @test nrow(df) == nrow(read_HMD(pkgdir(HMD, "test", "data", "Mx_1x1.txt")))
-    @test nrow(read_HMD(session, "Australia", "Death Rates", "1x1")) == nrow(df)
-    @test logins[] == 1
-
-    # Credentials from the environment
-    withenv("HMD_USERNAME" => username, "HMD_PASSWORD" => password) do
-      @test hmd_login(; base_url) isa HMDSession
-    end
-
-    # Unpublished files and HTML pages are reported, not parsed
-    @test_throws HMDRequestError read_HMD(session, "AUS", "Mx", "5x10")
-    @test_throws HMDRequestError read_HMD(session, "AUS", "Births", "1x1")
-
-    # Sessions are independent: an expired one is reported as such
-    empty!(signed_in)
-    err = try
-      read_HMD(session, "AUS", "Mx", "1x1")
-    catch e
-      e
-    end
-    @test err isa HMDAuthError
-    @test occursin("hmd_login again", err.msg)
   finally
     HTTP.forceclose(server)
+    rm(cache; recursive=true, force=true)
   end
 end

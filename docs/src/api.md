@@ -29,6 +29,13 @@ get_jmd_tables
 get_jmd_groups
 ```
 
+## Cache
+
+```@docs
+hmd_cache_dir
+clear_hmd_cache
+```
+
 ## Reshaping
 
 ```@docs

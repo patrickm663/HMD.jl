@@ -76,6 +76,8 @@ tokyo = read_JMD("Tokyo", "Life expectancy at birth", "1x1")
   each of the 47 prefectures.
 - Accepts long-form names (`"United Kingdom (Scotland)"`, `"Death Rates"`) as
   well as codes (`"GBR_SCO"`, `"Mx"`).
+- Caches every download locally, so a table is fetched once and later reads
+  need neither a connection nor a sign-in.
 - Reads `.txt` files that were downloaded by hand, and can save any table as a
   CSV.
 - Reshapes long-form tables into age-by-year matrices with
