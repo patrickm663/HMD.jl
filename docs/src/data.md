@@ -43,11 +43,11 @@ births = read_HMD("Births.txt"; save=true)  # also writes Births.csv
 
 ## Age-by-year matrices
 
-Many mortality models work with a matrix of ages by years. [`HMD.transform`](@ref)
+Many mortality models work with a matrix of ages by years. [`age_by_year`](@ref)
 reshapes a long-form table into that layout for one column:
 
 ```julia
-julia> HMD.transform(mx, :Total)
+julia> age_by_year(mx, :Total)
 111×101 DataFrame
  Row │ Age    1921      1922      1923      ⋯
      │ Int64  Float64?  Float64?  Float64?  ⋯
@@ -57,5 +57,6 @@ julia> HMD.transform(mx, :Total)
   ⋮  │   ⋮       ⋮         ⋮         ⋮      ⋱
 ```
 
-DataFrames.jl exports a function with the same name, so when both packages are
-loaded with `using`, call it with the module prefix as `HMD.transform`.
+Before HMD.jl 0.4 this function was called `transform`, which clashed with
+`DataFrames.transform` whenever both packages were loaded. `HMD.transform`
+still works for existing code, but it is deprecated and no longer exported.

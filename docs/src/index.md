@@ -79,7 +79,7 @@ tokyo = read_JMD("Tokyo", "Life expectancy at birth", "1x1")
 - Reads `.txt` files that were downloaded by hand, and can save any table as a
   CSV.
 - Reshapes long-form tables into age-by-year matrices with
-  [`HMD.transform`](@ref).
+  [`age_by_year`](@ref).
 
 ## Citing the data
 

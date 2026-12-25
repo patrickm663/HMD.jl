@@ -90,7 +90,7 @@ and All Japan is `"All Japan"` or `0`.
 Long-form tables can be reshaped into age-by-year matrices:
 
 ```julia
-julia> HMD.transform(mx, :Total)
+julia> age_by_year(mx, :Total)
 111×101 DataFrame
  Row │ Age    1921      1922      1923      1924      ⋯
      │ Int64  Float64?  Float64?  Float64?  Float64?  ⋯

@@ -84,7 +84,7 @@ end
     for txt in samples
       process_raw_txt(txt; missingvalue=0.0)
       df = process_raw_txt(txt)
-      "Total" ∈ names(df) && "Age" ∈ names(df) && transform(df, :Total)
+      "Total" ∈ names(df) && "Age" ∈ names(df) && age_by_year(df, :Total)
     end
     hmd_url("Australia", "Death Rates", "1x1")
     hmd_url("AUS", "Population", "1x5")

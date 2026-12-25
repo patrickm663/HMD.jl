@@ -32,7 +32,7 @@ get_jmd_groups
 ## Reshaping
 
 ```@docs
-HMD.transform
+age_by_year
 ```
 
 ## Errors
