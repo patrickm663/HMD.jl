@@ -1,7 +1,19 @@
-# Tests against the live HMD website. They are skipped unless HMD_LIVE_TESTS=true.
+# Tests against the live websites. They are skipped unless HMD_LIVE_TESTS=true.
 # The HMD test also needs HMD_USERNAME and HMD_PASSWORD; run it with
 #
 #   HMD_LIVE_TESTS=true HMD_USERNAME=... HMD_PASSWORD=... julia --project -e 'using Pkg; Pkg.test()'
+
+@testitem "Live: JMD download" tags=[:live] begin
+  using DataFrames
+  if get(ENV, "HMD_LIVE_TESTS", "") == "true"
+    df = read_JMD("Tokyo", "Mx", "1x1")
+    @test names(df) == ["Year", "Age", "Female", "Male", "Total"]
+    @test df[1, :Year] == 1947
+    @test_throws HMDRequestError read_JMD("Tokyo", "Deaths_lexis", "1x1")  # listed but not published
+  else
+    @test_skip "set HMD_LIVE_TESTS=true to run"
+  end
+end
 
 @testitem "Live: HMD sign-in and download" tags=[:live] begin
   using DataFrames

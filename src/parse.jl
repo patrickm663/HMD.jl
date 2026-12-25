@@ -1,12 +1,12 @@
 # License: MIT
-# Parsing of the whitespace-delimited text files published by the HMD
+# Parsing of the whitespace-delimited text files published by the HMD and JMD
 
-# Convert the text of an HMD `STATS` file into a `DataFrame`. The title
+# Convert the text of an HMD or JMD `STATS` file into a `DataFrame`. The title
 # lines above the header (which starts with "Year") are dropped, the open age
 # group "110+" becomes 110 and missing values written as "." become 0.0.
 function process_raw_txt(table_txt::AbstractString)::DataFrame
   header = findfirst("Year", table_txt)
-  header === nothing && throw(ArgumentError("not an HMD data file: no header row starting with \"Year\" was found"))
+  header === nothing && throw(ArgumentError("not an HMD/JMD data file: no header row starting with \"Year\" was found"))
   table_csv = String(table_txt[first(header):end])
 
   # Collapse runs of spaces into commas and drop the comma left at line starts

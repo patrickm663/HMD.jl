@@ -1,5 +1,5 @@
 # License: MIT
-# Reading HMD tables from the web or from local files
+# Reading HMD and JMD tables from the web or from local files
 
 """
     read_HMD(session::HMDSession, country, tbl, grp; save=false, verbose=false)::DataFrame
@@ -77,7 +77,7 @@ end
 """
     read_HMD(file_name; save=false, verbose=false)::DataFrame
 
-Read a `.txt` data file downloaded from the HMD and saved locally.
+Read a `.txt` data file downloaded from the HMD or the JMD and saved locally.
 
 Keywords:
 - `save`: also write the table next to the input, with a `.csv` extension
@@ -89,10 +89,50 @@ births = read_HMD("Births.txt")
 ```
 """
 function read_HMD(file_name::AbstractString; save::Bool=false, verbose::Bool=false)::DataFrame
-  endswith(lowercase(file_name), ".txt") || throw(ArgumentError("expected a .txt file from the HMD, got \"$file_name\""))
+  endswith(lowercase(file_name), ".txt") || throw(ArgumentError("expected a .txt file from the HMD or JMD, got \"$file_name\""))
   isfile(file_name) || throw(ArgumentError("file not found: \"$file_name\""))
   df = process_raw_txt(read(file_name, String))
   save && save_csv(df, first(splitext(file_name)) * ".csv"; verbose)
+  return df
+end
+
+"""
+    read_JMD(prefecture, tbl, grp; save=false, verbose=false)::DataFrame
+
+Download a table from the Japanese Mortality Database. The JMD is free to use
+and needs no account; please cite it as its
+[guidelines](https://www.ipss.go.jp/p-toukei/JMD/citationguidelines-en.html)
+ask.
+
+- `prefecture`: a name (`"Tokyo"`, or `"All Japan"`), a two-digit code
+  (`"13"`) or an integer (`13`); see [`get_prefectures`](@ref)
+- `tbl`: a table name or code, for example `"Death Rates"` or `"Mx"`; see
+  [`get_jmd_tables`](@ref)
+- `grp`: an age-by-period grouping such as `"1x1"`; see
+  [`get_jmd_groups`](@ref)
+
+Keywords:
+- `save`: also write the table to `JMD_<prefecture>_<table>_<group>.csv`
+  (using the codes) in the current directory
+- `verbose`: print progress messages
+
+Throws an `ArgumentError` for invalid inputs and an [`HMDRequestError`](@ref)
+if the file cannot be downloaded.
+
+# Example
+```julia
+tokyo = read_JMD("Tokyo", "Mx", "1x1")
+japan = read_JMD(0, "Life expectancy at birth", "1x1")
+```
+"""
+function read_JMD(prefecture::Union{AbstractString, Integer}, tbl::AbstractString, grp::AbstractString;
+                  save::Bool=false, verbose::Bool=false)::DataFrame
+  url = jmd_url(prefecture, tbl, grp)
+  verbose && println("Downloading ", url)
+  df = process_raw_txt(fetch_text(url))
+  if save
+    save_csv(df, string("JMD_", resolve_prefecture(prefecture), "_", resolve_jmd_table(tbl), "_", grp, ".csv"); verbose)
+  end
   return df
 end
 

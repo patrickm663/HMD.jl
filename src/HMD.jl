@@ -4,10 +4,12 @@
     HMD
 
 Load data from the [Human Mortality Database](https://www.mortality.org/)
-(HMD) into `DataFrame`s.
+(HMD) and the [Japanese Mortality Database](https://www.ipss.go.jp/p-toukei/JMD/index-en.asp)
+(JMD) into `DataFrame`s.
 
-Sign in once with [`hmd_login`](@ref) and pass the session to
-[`read_HMD`](@ref).
+Sign in to the HMD once with [`hmd_login`](@ref) and pass the session to
+[`read_HMD`](@ref); JMD data needs no account and is read with
+[`read_JMD`](@ref).
 """
 module HMD
 
@@ -23,8 +25,9 @@ include("session.jl")
 include("read.jl")
 include("transform.jl")
 
-export HMDSession, hmd_login, read_HMD
+export HMDSession, hmd_login, read_HMD, read_JMD
 export get_countries, get_tables, get_groups
+export get_prefectures, get_jmd_tables, get_jmd_groups
 export transform
 export HMDAuthError, HMDRequestError
 
