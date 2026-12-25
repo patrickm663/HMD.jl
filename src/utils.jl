@@ -60,7 +60,7 @@ function get_url(country::String, tbl::String, grp::String)::String
   end
 
   # Covers *some* permissible combinations
-  if tbl ∈ ["Births", "Deaths_lexis", "Population", "Exposures_lexis", "E0per"]
+  if tbl ∈ ["Births", "Deaths_lexis", "Population", "Exposures_lexis"] || (tbl == "E0per" && grp == "1x1")
     if grp == "1x5" && tbl == "Population"
       data_url = data_url_stub * country * "/STATS/" * "Population5.txt"
     else
