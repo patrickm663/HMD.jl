@@ -1,6 +1,6 @@
 using HMD
-using Test
+using ReTestItems
 
-include("load_data.jl")
-include("get_getters.jl")
-include("transform.jl")
+# Live tests against mortality.org and ipss.go.jp are skipped unless
+# HMD_LIVE_TESTS=true; see test/live_tests.jl.
+runtests(HMD)

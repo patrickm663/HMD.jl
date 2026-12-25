@@ -1,3 +1,13 @@
 [deps]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 HMD = "efbec085-ac95-4f2a-8975-c3bbdc78481e"
+HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"
+ReTestItems = "817f1d60-ba6b-4fd5-9520-3cf149f6a823"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[compat]
+Aqua = "0.8"
+DataFrames = "1.8"
+HTTP = "2"
+ReTestItems = "1"
