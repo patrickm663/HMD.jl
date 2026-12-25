@@ -11,7 +11,12 @@ A few conventions are applied while parsing:
 
 - The open age group, written `110+` in the source files, becomes the integer
   `110`.
-- Values the databases mark as not available (`.`) become `0.0`.
+- Values the databases mark as not available (`.`) are `missing`. They
+  appear, for example, where a death rate cannot be computed because the
+  exposure is zero, so they are genuinely unknown rather than zero. Pass
+  `missingvalue` to any of the readers to fill them instead:
+  `missingvalue=0.0` reproduces the behaviour of HMD.jl 0.3, and
+  `missingvalue=NaN` keeps the rate columns of type `Float64`.
 - Columns that hold ranges, such as the periods of a `1x5` table
   (`"1921-1924"`) or the age groups of a `5x1` table (`"1-4"`), are kept as
   `String`s.

@@ -17,7 +17,7 @@ end
   mx = read_HMD(joinpath(dir, "Mx_1x1.txt"))
   @test names(mx) == ["Year", "Age", "Female", "Male", "Total"]
   @test eltype(mx.Year) == Int && eltype(mx.Age) == Int
-  @test eltype(mx.Total) == Float64
+  @test nonmissingtype(eltype(mx.Total)) == Float64
   @test maximum(mx.Age) == 110  # the open age group "110+"
   @test mx[1, :Total] ≈ 0.122259  # the fixture is Canada, 1921, age 0
 
@@ -43,7 +43,7 @@ end
   @test nrow(mx) == 3 * 111
   @test mx[1, :Year] == 1947
   @test mx[1, :Total] ≈ 0.061026
-  @test eltype(mx.Total) == Float64
+  @test nonmissingtype(eltype(mx.Total)) == Float64
   @test maximum(mx.Age) == 110
 
   centred = read_HMD(joinpath(dir, "Tokyo_Mx_1x5c.txt"))
@@ -60,6 +60,35 @@ end
 
   lexis = read_HMD(joinpath(dir, "Japan_Deaths_lexis.txt"))
   @test names(lexis) == ["Year", "Age", "Cohort", "Female", "Male", "Total"]
+end
+
+@testitem "Unavailable values are missing unless a value is given" begin
+  using DataFrames
+  dir = pkgdir(HMD, "test", "data")
+
+  # The fixture marks 98 female, 98 male and 64 total rates with "."
+  mx = read_HMD(joinpath(dir, "Mx_1x1.txt"))
+  @test count(ismissing, mx.Female) == 98
+  @test count(ismissing, mx.Total) == 64
+  @test eltype(mx.Total) == Union{Missing, Float64}
+
+  filled = read_HMD(joinpath(dir, "Mx_1x1.txt"); missingvalue=0.0)
+  @test eltype(filled.Total) == Float64
+  @test count(iszero, filled.Total) >= 64
+  @test isequal(coalesce.(mx.Total, 0.0), filled.Total)
+  @test all(isnan, read_HMD(joinpath(dir, "Mx_1x1.txt"); missingvalue=NaN).Total[ismissing.(mx.Total)])
+
+  # An integer column keeps its type with missing values, and becomes Float64
+  # when filled with 0.0, as in HMD.jl 0.3
+  lexis = read_HMD(joinpath(dir, "Deaths_lexis.txt"))
+  @test eltype(lexis.Cohort) == Union{Missing, Int}
+  @test count(ismissing, lexis.Cohort) == 100
+  @test eltype(read_HMD(joinpath(dir, "Deaths_lexis.txt"); missingvalue=0.0).Cohort) == Float64
+  @test eltype(read_HMD(joinpath(dir, "Deaths_lexis.txt"); missingvalue=0).Cohort) == Int
+
+  # Columns without unavailable values are untouched
+  @test eltype(read_HMD(joinpath(dir, "E0per.txt")).Total) == Float64
+  @test HMD.fill_missing(Missing[missing, missing], 0.0) == [0.0, 0.0]
 end
 
 @testitem "Reading local files validates the path and can save a CSV" begin

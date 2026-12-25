@@ -20,6 +20,9 @@ Keywords:
 - `save`: also write the table to `<country>_<table>_<group>.csv` (using the
   codes) in the current directory
 - `verbose`: print progress messages
+- `missingvalue`: the value for entries the HMD marks as not available
+  (`.`); by default they are `missing`. Pass `0.0` for the behaviour of
+  HMD.jl 0.3, or `NaN` to keep the columns of type `Float64`
 
 Throws an `ArgumentError` for an invalid country, table or group, an
 [`HMDAuthError`](@ref) if the session is no longer signed in, and an
@@ -33,10 +36,10 @@ e0 = read_HMD(session, "Australia", "Life expectancy at birth", "1x1")
 ```
 """
 function read_HMD(session::HMDSession, country::AbstractString, tbl::AbstractString, grp::AbstractString;
-                  save::Bool=false, verbose::Bool=false)::DataFrame
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
   url = hmd_url(country, tbl, grp; base_url=session.base_url)
   verbose && println("Downloading ", url)
-  df = process_raw_txt(fetch_text(url; cookiejar=session.cookiejar))
+  df = process_raw_txt(fetch_text(url; cookiejar=session.cookiejar); missingvalue)
   if save
     save_csv(df, string(resolve_country(country), "_", resolve_table(tbl), "_", grp, ".csv"); verbose)
   end
@@ -52,9 +55,9 @@ download several tables, call [`hmd_login`](@ref) once and pass the session to
 `read_HMD(session, country, tbl, grp)`.
 """
 function read_HMD(country::AbstractString, tbl::AbstractString, grp::AbstractString;
-                  save::Bool=false, verbose::Bool=false)::DataFrame
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
   hmd_url(country, tbl, grp)  # validate the inputs before signing in
-  return read_HMD(hmd_login(; verbose), country, tbl, grp; save, verbose)
+  return read_HMD(hmd_login(; verbose), country, tbl, grp; save, verbose, missingvalue)
 end
 
 """
@@ -69,9 +72,9 @@ history. This method is kept for backwards compatibility.
 """
 function read_HMD(country::AbstractString, tbl::AbstractString, grp::AbstractString,
                   username::AbstractString, password::AbstractString;
-                  save::Bool=false, verbose::Bool=false)::DataFrame
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
   hmd_url(country, tbl, grp)  # validate the inputs before signing in
-  return read_HMD(hmd_login(username, password; verbose), country, tbl, grp; save, verbose)
+  return read_HMD(hmd_login(username, password; verbose), country, tbl, grp; save, verbose, missingvalue)
 end
 
 """
@@ -82,16 +85,20 @@ Read a `.txt` data file downloaded from the HMD or the JMD and saved locally.
 Keywords:
 - `save`: also write the table next to the input, with a `.csv` extension
 - `verbose`: print a message when the CSV is written
+- `missingvalue`: the value for entries the file marks as not available
+  (`.`); by default they are `missing`. Pass `0.0` for the behaviour of
+  HMD.jl 0.3, or `NaN` to keep the columns of type `Float64`
 
 # Example
 ```julia
 births = read_HMD("Births.txt")
 ```
 """
-function read_HMD(file_name::AbstractString; save::Bool=false, verbose::Bool=false)::DataFrame
+function read_HMD(file_name::AbstractString; save::Bool=false, verbose::Bool=false,
+                  missingvalue::Union{Missing, Real}=missing)::DataFrame
   endswith(lowercase(file_name), ".txt") || throw(ArgumentError("expected a .txt file from the HMD or JMD, got \"$file_name\""))
   isfile(file_name) || throw(ArgumentError("file not found: \"$file_name\""))
-  df = process_raw_txt(read(file_name, String))
+  df = process_raw_txt(read(file_name, String); missingvalue)
   save && save_csv(df, first(splitext(file_name)) * ".csv"; verbose)
   return df
 end
@@ -115,6 +122,9 @@ Keywords:
 - `save`: also write the table to `JMD_<prefecture>_<table>_<group>.csv`
   (using the codes) in the current directory
 - `verbose`: print progress messages
+- `missingvalue`: the value for entries the JMD marks as not available
+  (`.`); by default they are `missing`. Pass `0.0` for the behaviour of
+  HMD.jl 0.3, or `NaN` to keep the columns of type `Float64`
 
 Throws an `ArgumentError` for invalid inputs and an [`HMDRequestError`](@ref)
 if the file cannot be downloaded.
@@ -126,10 +136,10 @@ japan = read_JMD(0, "Life expectancy at birth", "1x1")
 ```
 """
 function read_JMD(prefecture::Union{AbstractString, Integer}, tbl::AbstractString, grp::AbstractString;
-                  save::Bool=false, verbose::Bool=false)::DataFrame
+                  save::Bool=false, verbose::Bool=false, missingvalue::Union{Missing, Real}=missing)::DataFrame
   url = jmd_url(prefecture, tbl, grp)
   verbose && println("Downloading ", url)
-  df = process_raw_txt(fetch_text(url))
+  df = process_raw_txt(fetch_text(url); missingvalue)
   if save
     save_csv(df, string("JMD_", resolve_prefecture(prefecture), "_", resolve_jmd_table(tbl), "_", grp, ".csv"); verbose)
   end

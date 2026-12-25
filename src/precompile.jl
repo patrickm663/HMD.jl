@@ -82,6 +82,7 @@ end
 
   @compile_workload begin
     for txt in samples
+      process_raw_txt(txt; missingvalue=0.0)
       df = process_raw_txt(txt)
       "Total" ∈ names(df) && "Age" ∈ names(df) && transform(df, :Total)
     end
