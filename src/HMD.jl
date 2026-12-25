@@ -152,7 +152,7 @@ function get_countries()::Dict{String, String}
 				   "Estonia" => "EST", 
 				   "Finland" => "FIN", 
 				   "France" => "FRATNP", 
-				   "France (Civilian)" => "FRAcNP", 
+				   "France (Civilian)" => "FRACNP", 
 				   "Germany" => "DEUTNP",
 				   "Germany (East)" => "DEUTE",
 				   "Germany (West)" => "DEUTW",
