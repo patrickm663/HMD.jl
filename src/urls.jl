@@ -23,7 +23,7 @@ end
 function hmd_url(country::AbstractString, tbl::AbstractString, grp::AbstractString;
                  base_url::AbstractString=HMD_BASE_URL)::String
   code = resolve_country(country)
-  file = stats_filename(resolve_table(tbl), check_group(grp, get_groups(), "get_groups"))
+  file = stats_filename(resolve_table(tbl), check_group(grp, GROUPS, "get_groups"))
   return string(base_url, HMD_DATA_PATH, "/", code, "/STATS/", file)
 end
 
@@ -31,7 +31,7 @@ end
 function jmd_url(pref::Union{AbstractString, Integer}, tbl::AbstractString, grp::AbstractString;
                  base_url::AbstractString=JMD_BASE_URL)::String
   code = resolve_prefecture(pref)
-  grp = check_group(grp, get_jmd_groups(), "get_jmd_groups")
+  grp = check_group(grp, JMD_GROUPS, "get_jmd_groups")
   if code == "00" && endswith(grp, "c")
     throw(ArgumentError("the census-centred groupings (\"$grp\") are published for prefectures 01 to 47 only, not All Japan"))
   end
