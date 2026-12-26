@@ -118,8 +118,18 @@ julia> births = read_HMD("Births.txt"; save=true)  # also writes Births.csv
 Run the tests with `julia --project -e 'using Pkg; Pkg.test()'`. The tests use
 saved files and a local mock of the HMD sign-in, so they need neither a network
 connection nor an account. Tests against the live websites run only when
-`HMD_LIVE_TESTS=true` (and, for the HMD, when `HMD_USERNAME` and
-`HMD_PASSWORD` are set).
+`HMD_LIVE_TESTS=true` is set; otherwise they are skipped and reported as
+broken. With live tests on, the HMD tests need `HMD_USERNAME` and
+`HMD_PASSWORD` and fail if either is missing. They also check that the HMD
+rejects a made-up account, so no real account is put at risk of a lockout.
+In bash or zsh, the password can be entered without echoing it:
+
+```bash
+printf 'Email: '; read -r HMD_USERNAME
+printf 'Password: '; stty -echo; read -r HMD_PASSWORD; stty echo; echo
+export HMD_USERNAME HMD_PASSWORD
+HMD_LIVE_TESTS=true julia --project -e 'using Pkg; Pkg.test()'
+```
 
 To build the documentation locally:
 
