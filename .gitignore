@@ -26,3 +26,6 @@ Manifest.toml
 # Avoid committing any top-level .csv and .txt. .md is fine :)
 *.csv
 *.txt
+
+# Local logs written by test and build tooling
+logs/
